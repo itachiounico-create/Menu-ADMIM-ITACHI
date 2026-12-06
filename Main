@@ -1,63 +1,686 @@
 
+--==================================================
+--       ITACHI HUB - ADMINISTRADOR
+--              VERSION 1.3
+--==================================================
+
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local Modules = script.Parent:WaitForChild("Modules")
+--==================================================
+-- CONFIGURACOES
+--==================================================
 
-local Config = require(Modules:WaitForChild("Config"))
-local Interface = require(Modules:WaitForChild("Interface"))
+local CONFIG = {
+    Name = "ITACHI HUB",
+    Subtitle = "ADMINISTRADOR",
+    Version = "1.3",
+    Image = "rbxassetid://103690466102666",
 
-local UI = Interface.Build(PlayerGui)
+    Colors = {
+        Background = Color3.fromRGB(8, 8, 8),
+        Panel = Color3.fromRGB(14, 14, 14),
+        Sidebar = Color3.fromRGB(11, 11, 11),
+        Button = Color3.fromRGB(23, 23, 23),
+        Selected = Color3.fromRGB(43, 43, 43),
+        Separator = Color3.fromRGB(48, 48, 48),
+        Text = Color3.fromRGB(245, 245, 245),
+        Secondary = Color3.fromRGB(145, 145, 145)
+    },
 
-local C = Config.Colors
+    Pages = {
+        "Comandos ALL",
+        "Comandos Visuais",
+        "TOOLS",
+        "Proteção",
+        "CHAT",
+        "ANTI-CHEAT",
+        "Configurações",
+        "Ajustes"
+    }
+}
 
--- ABRIR MENU
+local C = CONFIG.Colors
 
-UI.OpenButton.MouseButton1Click:Connect(function()
-    UI.Main.Visible = true
-    UI.OpenButton.Visible = false
-end)
+--==================================================
+-- LIMPEZA
+--==================================================
 
--- FECHAR MENU
+local Old = PlayerGui:FindFirstChild("ItachiAdmin")
 
-UI.CloseButton.MouseButton1Click:Connect(function()
-    UI.Main.Visible = false
-    UI.OpenButton.Visible = true
-end)
-
--- NAVEGAÇÃO
-
-local function SelectPage(selectedIndex)
-
-    for index, page in ipairs(UI.Pages) do
-
-        local selected = index == selectedIndex
-
-        page.Visible = selected
-
-        local button = UI.Buttons[index]
-
-        button.BackgroundColor3 =
-            selected and C.Selected or C.Sidebar
-
-        button.TextColor3 =
-            selected and C.Text or C.Secondary
-    end
-
-    UI.PageTitle.Text = Config.Pages[selectedIndex]
+if Old then
+    Old:Destroy()
 end
 
-for index, button in ipairs(UI.Buttons) do
+--==================================================
+-- FUNCOES VISUAIS
+--==================================================
 
-    button.MouseButton1Click:Connect(function()
-        SelectPage(index)
+local function Corner(Object, Radius)
+    local UI = Instance.new("UICorner")
+    UI.CornerRadius = UDim.new(0, Radius)
+    UI.Parent = Object
+    return UI
+end
+
+local function Stroke(Object, Color, Thickness)
+    local UI = Instance.new("UIStroke")
+    UI.Color = Color
+    UI.Thickness = Thickness or 1
+    UI.Parent = Object
+    return UI
+end
+
+local function Tween(Object, Properties, Duration)
+    local Animation = TweenService:Create(
+        Object,
+        TweenInfo.new(
+            Duration or 0.2,
+            Enum.EasingStyle.Quart,
+            Enum.EasingDirection.Out
+        ),
+        Properties
+    )
+    Animation:Play()
+end
+
+--==================================================
+-- MOVIMENTACAO
+--==================================================
+
+local function MakeDraggable(Target, Handle)
+
+    local Dragging = false
+    local DragStart
+    local StartPosition
+    local DragInput
+
+    Handle.InputBegan:Connect(function(Input)
+
+        if Input.UserInputType == Enum.UserInputType.MouseButton1
+        or Input.UserInputType == Enum.UserInputType.Touch then
+
+            Dragging = true
+            DragStart = Input.Position
+            StartPosition = Target.Position
+
+            if Input.UserInputType == Enum.UserInputType.Touch then
+                DragInput = Input
+            end
+        end
+    end)
+
+    Handle.InputChanged:Connect(function(Input)
+
+        if Input.UserInputType == Enum.UserInputType.MouseMovement
+        or Input.UserInputType == Enum.UserInputType.Touch then
+            DragInput = Input
+        end
+    end)
+
+    local Changed = UserInputService.InputChanged:Connect(function(Input)
+
+        if Dragging and (
+            Input.UserInputType == Enum.UserInputType.MouseMovement
+            or Input == DragInput
+        ) then
+
+            local Delta = Input.Position - DragStart
+
+            Target.Position = UDim2.new(
+                StartPosition.X.Scale,
+                StartPosition.X.Offset + Delta.X,
+                StartPosition.Y.Scale,
+                StartPosition.Y.Offset + Delta.Y
+            )
+        end
+    end)
+
+    local Ended = UserInputService.InputEnded:Connect(function(Input)
+
+        if Input.UserInputType == Enum.UserInputType.MouseButton1
+        or Input.UserInputType == Enum.UserInputType.Touch then
+            Dragging = false
+        end
+    end)
+
+    return function()
+        Changed:Disconnect()
+        Ended:Disconnect()
+    end
+end
+
+--==================================================
+-- SCREEN GUI
+--==================================================
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "ItachiAdmin"
+GUI.ResetOnSpawn = false
+GUI.IgnoreGuiInset = true
+GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+GUI.Parent = PlayerGui
+
+--==================================================
+-- MONITOR FPS E PING
+--==================================================
+
+local Monitor = Instance.new("Frame")
+Monitor.Name = "PerformanceMonitor"
+Monitor.Size = UDim2.fromOffset(112, 49)
+Monitor.Position = UDim2.new(1, -124, 0, 35)
+Monitor.BackgroundColor3 = C.Panel
+Monitor.BorderSizePixel = 0
+Monitor.Parent = GUI
+
+Corner(Monitor, 8)
+Stroke(Monitor, C.Separator, 1)
+
+local MonitorTitle = Instance.new("TextLabel")
+MonitorTitle.Size = UDim2.new(1, -10, 0, 13)
+MonitorTitle.Position = UDim2.fromOffset(6, 2)
+MonitorTitle.BackgroundTransparency = 1
+MonitorTitle.Text = "ITACHI MONITOR"
+MonitorTitle.TextColor3 = C.Secondary
+MonitorTitle.TextSize = 8
+MonitorTitle.Font = Enum.Font.GothamBold
+MonitorTitle.TextXAlignment = Enum.TextXAlignment.Left
+MonitorTitle.Parent = Monitor
+
+local FPSLabel = Instance.new("TextLabel")
+FPSLabel.Size = UDim2.new(0.5, -5, 0, 23)
+FPSLabel.Position = UDim2.fromOffset(6, 19)
+FPSLabel.BackgroundTransparency = 1
+FPSLabel.Text = "FPS: --"
+FPSLabel.TextColor3 = C.Text
+FPSLabel.TextSize = 10
+FPSLabel.Font = Enum.Font.GothamBold
+FPSLabel.TextXAlignment = Enum.TextXAlignment.Left
+FPSLabel.Parent = Monitor
+
+local PingLabel = Instance.new("TextLabel")
+PingLabel.Size = UDim2.new(0.5, -5, 0, 23)
+PingLabel.Position = UDim2.new(0.5, 0, 0, 19)
+PingLabel.BackgroundTransparency = 1
+PingLabel.Text = "PING: --"
+PingLabel.TextColor3 = C.Text
+PingLabel.TextSize = 10
+PingLabel.Font = Enum.Font.GothamBold
+PingLabel.TextXAlignment = Enum.TextXAlignment.Left
+PingLabel.Parent = Monitor
+
+MakeDraggable(Monitor, Monitor)
+
+-- FPS
+
+local Frames = 0
+local Elapsed = 0
+local CurrentFPS = 0
+
+RunService.RenderStepped:Connect(function(Delta)
+
+    Frames = Frames + 1
+    Elapsed = Elapsed + Delta
+
+    if Elapsed >= 0.5 then
+
+        CurrentFPS = math.floor(Frames / Elapsed + 0.5)
+
+        FPSLabel.Text = "FPS: " .. CurrentFPS
+
+        Frames = 0
+        Elapsed = 0
+
+        if CurrentFPS >= 50 then
+            FPSLabel.TextColor3 = Color3.fromRGB(100, 220, 130)
+        elseif CurrentFPS >= 30 then
+            FPSLabel.TextColor3 = Color3.fromRGB(240, 200, 90)
+        else
+            FPSLabel.TextColor3 = Color3.fromRGB(240, 100, 100)
+        end
+    end
+end)
+
+-- PING
+
+task.spawn(function()
+
+    while GUI.Parent do
+
+        local PingText = "--"
+
+        pcall(function()
+
+            local Network = Stats:FindFirstChild("Network")
+
+            if Network then
+
+                local ServerStats =
+                    Network:FindFirstChild("ServerStatsItem")
+
+                if ServerStats then
+
+                    local DataPing =
+                        ServerStats:FindFirstChild("Data Ping")
+
+                    if DataPing then
+
+                        PingText = DataPing:GetValueString()
+                        PingText = string.gsub(PingText, "ms", "")
+                        PingText = string.gsub(PingText, "%s+", "")
+                    end
+                end
+            end
+        end)
+
+        PingLabel.Text = "PING: " .. PingText
+
+        local NumberPing = tonumber(PingText)
+
+        if NumberPing then
+            if NumberPing <= 80 then
+                PingLabel.TextColor3 =
+                    Color3.fromRGB(100, 220, 130)
+            elseif NumberPing <= 150 then
+                PingLabel.TextColor3 =
+                    Color3.fromRGB(240, 200, 90)
+            else
+                PingLabel.TextColor3 =
+                    Color3.fromRGB(240, 100, 100)
+            end
+        end
+
+        task.wait(1)
+    end
+end)
+
+--==================================================
+-- BOTAO FLUTUANTE
+--==================================================
+
+local OpenButton = Instance.new("ImageButton")
+OpenButton.Name = "OpenButton"
+OpenButton.Size = UDim2.fromOffset(42, 42)
+OpenButton.Position = UDim2.new(0, 14, 0.5, 0)
+OpenButton.AnchorPoint = Vector2.new(0, 0.5)
+OpenButton.BackgroundColor3 = C.Panel
+OpenButton.Image = CONFIG.Image
+OpenButton.ScaleType = Enum.ScaleType.Fit
+OpenButton.AutoButtonColor = false
+OpenButton.Parent = GUI
+
+Corner(OpenButton, 11)
+Stroke(OpenButton, C.Separator, 1.5)
+
+--==================================================
+-- MENU PRINCIPAL
+--==================================================
+
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.new(0.5, 0, 0.76, 0)
+Main.Position = UDim2.fromScale(0.5, 0.5)
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.BackgroundColor3 = C.Background
+Main.BorderSizePixel = 0
+Main.Visible = false
+Main.ClipsDescendants = true
+Main.Parent = GUI
+
+local SizeLimit = Instance.new("UISizeConstraint")
+SizeLimit.MinSize = Vector2.new(180, 320)
+SizeLimit.MaxSize = Vector2.new(570, 560)
+SizeLimit.Parent = Main
+
+Corner(Main, 13)
+Stroke(Main, C.Separator, 1.5)
+
+--==================================================
+-- CABECALHO
+--==================================================
+
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 48)
+Header.BackgroundColor3 = C.Panel
+Header.BorderSizePixel = 0
+Header.Parent = Main
+
+Corner(Header, 13)
+
+local HeaderCover = Instance.new("Frame")
+HeaderCover.Size = UDim2.new(1, 0, 0, 13)
+HeaderCover.Position = UDim2.new(0, 0, 1, -13)
+HeaderCover.BackgroundColor3 = C.Panel
+HeaderCover.BorderSizePixel = 0
+HeaderCover.Parent = Header
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -65, 1, 0)
+Title.Position = UDim2.fromOffset(12, 0)
+Title.BackgroundTransparency = 1
+Title.Text = CONFIG.Name .. " | " .. CONFIG.Subtitle
+Title.TextColor3 = C.Text
+Title.TextSize = 10
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.TextTruncate = Enum.TextTruncate.AtEnd
+Title.Parent = Header
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Name = "CloseButton"
+CloseButton.Size = UDim2.fromOffset(28, 28)
+CloseButton.Position = UDim2.new(1, -36, 0.5, 0)
+CloseButton.AnchorPoint = Vector2.new(0, 0.5)
+CloseButton.BackgroundColor3 = C.Button
+CloseButton.Text = "×"
+CloseButton.TextColor3 = C.Text
+CloseButton.TextSize = 22
+CloseButton.Font = Enum.Font.Gotham
+CloseButton.AutoButtonColor = false
+CloseButton.Parent = Header
+
+Corner(CloseButton, 8)
+
+local HeaderLine = Instance.new("Frame")
+HeaderLine.Size = UDim2.new(1, 0, 0, 1)
+HeaderLine.Position = UDim2.new(0, 0, 1, -1)
+HeaderLine.BackgroundColor3 = C.Separator
+HeaderLine.BorderSizePixel = 0
+HeaderLine.Parent = Header
+
+--==================================================
+-- BARRA LATERAL
+--==================================================
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Name = "Sidebar"
+Sidebar.Size = UDim2.new(0, 88, 1, -49)
+Sidebar.Position = UDim2.fromOffset(0, 49)
+Sidebar.BackgroundColor3 = C.Sidebar
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = Main
+
+local SidebarLine = Instance.new("Frame")
+SidebarLine.Size = UDim2.new(0, 1, 1, 0)
+SidebarLine.Position = UDim2.new(1, -1, 0, 0)
+SidebarLine.BackgroundColor3 = C.Separator
+SidebarLine.BorderSizePixel = 0
+SidebarLine.Parent = Sidebar
+
+local NavigationTitle = Instance.new("TextLabel")
+NavigationTitle.Size = UDim2.new(1, -12, 0, 30)
+NavigationTitle.Position = UDim2.fromOffset(7, 8)
+NavigationTitle.BackgroundTransparency = 1
+NavigationTitle.Text = "PÁGINAS"
+NavigationTitle.TextColor3 = C.Secondary
+NavigationTitle.TextSize = 8
+NavigationTitle.Font = Enum.Font.GothamBold
+NavigationTitle.TextXAlignment = Enum.TextXAlignment.Left
+NavigationTitle.Parent = Sidebar
+
+--==================================================
+-- NAVEGACAO
+--==================================================
+
+local Navigation = Instance.new("ScrollingFrame")
+Navigation.Name = "Navigation"
+Navigation.Size = UDim2.new(1, -10, 1, -48)
+Navigation.Position = UDim2.fromOffset(5, 40)
+Navigation.BackgroundTransparency = 1
+Navigation.BorderSizePixel = 0
+Navigation.ScrollBarThickness = 2
+Navigation.ScrollBarImageColor3 = C.Secondary
+Navigation.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Navigation.CanvasSize = UDim2.new(0, 0, 0, 0)
+Navigation.Parent = Sidebar
+
+local NavigationLayout = Instance.new("UIListLayout")
+NavigationLayout.Padding = UDim.new(0, 5)
+NavigationLayout.SortOrder = Enum.SortOrder.LayoutOrder
+NavigationLayout.Parent = Navigation
+
+--==================================================
+-- AREA DE CONTEUDO
+--==================================================
+
+local Content = Instance.new("Frame")
+Content.Name = "Content"
+Content.Size = UDim2.new(1, -90, 1, -50)
+Content.Position = UDim2.fromOffset(89, 49)
+Content.BackgroundColor3 = C.Background
+Content.BorderSizePixel = 0
+Content.ClipsDescendants = true
+Content.Parent = Main
+
+local PageTitle = Instance.new("TextLabel")
+PageTitle.Name = "PageTitle"
+PageTitle.Size = UDim2.new(1, -16, 0, 38)
+PageTitle.Position = UDim2.fromOffset(9, 4)
+PageTitle.BackgroundTransparency = 1
+PageTitle.Text = CONFIG.Pages[1]
+PageTitle.TextColor3 = C.Text
+PageTitle.TextSize = 12
+PageTitle.Font = Enum.Font.GothamBold
+PageTitle.TextXAlignment = Enum.TextXAlignment.Left
+PageTitle.TextTruncate = Enum.TextTruncate.AtEnd
+PageTitle.Parent = Content
+
+local PageLine = Instance.new("Frame")
+PageLine.Size = UDim2.new(1, -18, 0, 1)
+PageLine.Position = UDim2.fromOffset(9, 42)
+PageLine.BackgroundColor3 = C.Separator
+PageLine.BorderSizePixel = 0
+PageLine.Parent = Content
+
+--==================================================
+-- CRIACAO DAS PAGINAS
+--==================================================
+
+local Pages = {}
+local PageButtons = {}
+
+for Index, Name in ipairs(CONFIG.Pages) do
+
+    local Page = Instance.new("ScrollingFrame")
+    Page.Name = "Page_" .. Index
+    Page.Size = UDim2.new(1, -16, 1, -55)
+    Page.Position = UDim2.fromOffset(8, 50)
+    Page.BackgroundTransparency = 1
+    Page.BorderSizePixel = 0
+    Page.ScrollBarThickness = 3
+    Page.ScrollBarImageColor3 = C.Secondary
+    Page.ScrollingDirection = Enum.ScrollingDirection.Y
+    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Page.Visible = Index == 1
+    Page.Parent = Content
+
+    local Padding = Instance.new("UIPadding")
+    Padding.PaddingTop = UDim.new(0, 5)
+    Padding.PaddingBottom = UDim.new(0, 10)
+    Padding.PaddingLeft = UDim.new(0, 3)
+    Padding.PaddingRight = UDim.new(0, 3)
+    Padding.Parent = Page
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.Padding = UDim.new(0, 8)
+    Layout.SortOrder = Enum.SortOrder.LayoutOrder
+    Layout.Parent = Page
+
+    Pages[Index] = Page
+
+    local Button = Instance.new("TextButton")
+    Button.Name = "PageButton_" .. Index
+    Button.Size = UDim2.new(1, 0, 0, 36)
+    Button.BackgroundColor3 =
+        Index == 1 and C.Selected or C.Sidebar
+    Button.BorderSizePixel = 0
+    Button.Text = Name
+    Button.TextColor3 =
+        Index == 1 and C.Text or C.Secondary
+    Button.TextSize = 8
+    Button.Font = Enum.Font.GothamSemibold
+    Button.TextWrapped = true
+    Button.AutoButtonColor = false
+    Button.LayoutOrder = Index
+    Button.Parent = Navigation
+
+    Corner(Button, 7)
+
+    PageButtons[Index] = Button
+end
+
+--==================================================
+-- SELECAO DE PAGINAS
+--==================================================
+
+local CurrentPage = 1
+
+local function SelectPage(Index)
+
+    if not Pages[Index] then
+        return
+    end
+
+    CurrentPage = Index
+
+    for I, Page in ipairs(Pages) do
+
+        local Selected = I == Index
+
+        Page.Visible = Selected
+
+        local Button = PageButtons[I]
+
+        Tween(Button, {
+            BackgroundColor3 =
+                Selected and C.Selected or C.Sidebar,
+
+            TextColor3 =
+                Selected and C.Text or C.Secondary
+        }, 0.15)
+    end
+
+    PageTitle.Text = CONFIG.Pages[Index]
+end
+
+for Index, Button in ipairs(PageButtons) do
+
+    Button.Activated:Connect(function()
+        SelectPage(Index)
     end)
 end
 
--- PÁGINA INICIAL
+--==================================================
+-- MOVIMENTACAO DO MENU
+--==================================================
+
+MakeDraggable(Main, Header)
+
+--==================================================
+-- MOVIMENTACAO DO BOTAO FLUTUANTE
+--==================================================
+
+local ButtonDragging = false
+local ButtonMoved = false
+local ButtonStart
+local ButtonPosition
+local ButtonDragInput
+
+OpenButton.InputBegan:Connect(function(Input)
+
+    if Input.UserInputType == Enum.UserInputType.MouseButton1
+    or Input.UserInputType == Enum.UserInputType.Touch then
+
+        ButtonDragging = true
+        ButtonMoved = false
+        ButtonStart = Input.Position
+        ButtonPosition = OpenButton.Position
+    end
+end)
+
+OpenButton.InputChanged:Connect(function(Input)
+
+    if Input.UserInputType == Enum.UserInputType.MouseMovement
+    or Input.UserInputType == Enum.UserInputType.Touch then
+        ButtonDragInput = Input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(Input)
+
+    if ButtonDragging and (
+        Input.UserInputType == Enum.UserInputType.MouseMovement
+        or Input == ButtonDragInput
+    ) then
+
+        local Delta = Input.Position - ButtonStart
+
+        if Delta.Magnitude > 4 then
+            ButtonMoved = true
+        end
+
+        OpenButton.Position = UDim2.new(
+            ButtonPosition.X.Scale,
+            ButtonPosition.X.Offset + Delta.X,
+            ButtonPosition.Y.Scale,
+            ButtonPosition.Y.Offset + Delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(Input)
+
+    if ButtonDragging and (
+        Input.UserInputType == Enum.UserInputType.MouseButton1
+        or Input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        ButtonDragging = false
+    end
+end)
+
+--==================================================
+-- ABRIR MENU
+--==================================================
+
+OpenButton.Activated:Connect(function()
+
+    if ButtonMoved then
+        ButtonMoved = false
+        return
+    end
+
+    Main.Visible = true
+    OpenButton.Visible = false
+
+    SelectPage(CurrentPage)
+end)
+
+--==================================================
+-- FECHAR MENU
+--==================================================
+
+CloseButton.Activated:Connect(function()
+
+    Main.Visible = false
+    OpenButton.Visible = true
+end)
+
+--==================================================
+-- INICIALIZACAO
+--==================================================
 
 SelectPage(1)
 
-print("ITACHI HUB ADMINISTRADOR carregado!")
+print("ITACHI HUB - ADMINISTRADOR")
+print("VERSION " .. CONFIG.Version)
+print("MONITOR FPS/PING ATIVO")
+print("MENU CARREGADO")
+
