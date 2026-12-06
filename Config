@@ -1,0 +1,29 @@
+local Config = {}
+
+Config.Title = "ITACHI HUB"
+Config.Subtitle = "ADMINISTRADOR"
+Config.Version = "1.0.0"
+
+Config.OpenImage = "rbxassetid://103690466102666"
+
+Config.Pages = {
+    "Comandos ALL",
+    "Comandos Visuais",
+    "TOOLS",
+    "Proteção",
+    "Configurações",
+    "Ajustes"
+}
+
+Config.Colors = {
+    Background = Color3.fromRGB(8, 8, 8),
+    Panel = Color3.fromRGB(15, 15, 15),
+    Sidebar = Color3.fromRGB(11, 11, 11),
+    Separator = Color3.fromRGB(48, 48, 48),
+    Button = Color3.fromRGB(24, 24, 24),
+    Selected = Color3.fromRGB(48, 48, 48),
+    Text = Color3.fromRGB(245, 245, 245),
+    Secondary = Color3.fromRGB(145, 145, 145)
+}
+
+return Config
