@@ -1,0 +1,63 @@
+
+local Players = game:GetService("Players")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local Modules = script.Parent:WaitForChild("Modules")
+
+local Config = require(Modules:WaitForChild("Config"))
+local Interface = require(Modules:WaitForChild("Interface"))
+
+local UI = Interface.Build(PlayerGui)
+
+local C = Config.Colors
+
+-- ABRIR MENU
+
+UI.OpenButton.MouseButton1Click:Connect(function()
+    UI.Main.Visible = true
+    UI.OpenButton.Visible = false
+end)
+
+-- FECHAR MENU
+
+UI.CloseButton.MouseButton1Click:Connect(function()
+    UI.Main.Visible = false
+    UI.OpenButton.Visible = true
+end)
+
+-- NAVEGAÇÃO
+
+local function SelectPage(selectedIndex)
+
+    for index, page in ipairs(UI.Pages) do
+
+        local selected = index == selectedIndex
+
+        page.Visible = selected
+
+        local button = UI.Buttons[index]
+
+        button.BackgroundColor3 =
+            selected and C.Selected or C.Sidebar
+
+        button.TextColor3 =
+            selected and C.Text or C.Secondary
+    end
+
+    UI.PageTitle.Text = Config.Pages[selectedIndex]
+end
+
+for index, button in ipairs(UI.Buttons) do
+
+    button.MouseButton1Click:Connect(function()
+        SelectPage(index)
+    end)
+end
+
+-- PÁGINA INICIAL
+
+SelectPage(1)
+
+print("ITACHI HUB ADMINISTRADOR carregado!")
