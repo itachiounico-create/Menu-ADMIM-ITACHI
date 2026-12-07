@@ -689,4 +689,267 @@ AddOptions(Pages[3],"CONTROLES",{
 AddOptions(Pages[4],"PROTEÇÃO DO PERSONAGEM",{
     {"God","Proteção de vida"},
     {"Force Field","Campo de proteção"},
-    {"No Sit","Proteção c
+    {"No Sit","Proteção contra sentar"},
+    {"No Fling","Proteção contra arremesso"},
+    {"Anti Void","Proteção contra queda no vazio"},
+    {"Anti Arremesso","Monitoramento de movimentação"}
+})
+
+--==================================================
+-- PAGINA 5 - CHAT
+--==================================================
+AddOptions(Pages[5],"CHAT",{
+    {"Chat Windows","Visualização de janelas de chat disponíveis"},
+    {"Chat List","Lista de conversas disponíveis"},
+    {"Chat Admin","Janela administrativa independente"},
+    {"Chat History","Histórico da sessão"},
+    {"Notifications","Notificações administrativas"}
+})
+
+AddSection(Pages[5],"CHAT ADMIN")
+
+local ChatInfo = Instance.new("Frame")
+ChatInfo.Size = UDim2.new(1,-4,0,72)
+ChatInfo.BackgroundColor3 = C.Panel
+ChatInfo.BorderSizePixel = 0
+ChatInfo.Parent = Pages[5]
+
+Corner(ChatInfo,8)
+Stroke(ChatInfo,C.Separator,1)
+local ChatInfoTitle = Instance.new("TextLabel")
+ChatInfoTitle.Size = UDim2.new(1,-16,0,22)
+ChatInfoTitle.Position = UDim2.fromOffset(8,5)
+ChatInfoTitle.BackgroundTransparency = 1
+ChatInfoTitle.Text = "PAINEL DE CHAT ADMIN"
+ChatInfoTitle.TextColor3 = C.Text
+ChatInfoTitle.TextSize = 9
+ChatInfoTitle.Font = Enum.Font.GothamBold
+ChatInfoTitle.TextXAlignment = Enum.TextXAlignment.Left
+ChatInfoTitle.Parent = ChatInfo
+
+local ChatInfoText = Instance.new("TextLabel")
+ChatInfoText.Size = UDim2.new(1,-16,0,35)
+ChatInfoText.Position = UDim2.fromOffset(8,29)
+ChatInfoText.BackgroundTransparency = 1
+ChatInfoText.Text = "Janela independente planejada para comandos e histórico."
+ChatInfoText.TextColor3 = C.Secondary
+ChatInfoText.TextSize = 8
+ChatInfoText.TextWrapped = true
+ChatInfoText.Font = Enum.Font.Gotham
+ChatInfoText.TextXAlignment = Enum.TextXAlignment.Left
+ChatInfoText.Parent = ChatInfo
+
+--==================================================
+-- PAGINA 6 - ANTI-CHEAT
+--==================================================
+
+AddOptions(Pages[6],"DETECÇÃO",{
+    {"Speed Detection","Monitoramento de velocidade"},
+    {"Fly Detection","Monitoramento de voo"},
+    {"Vehicle Detection","Identificação de veículos"},
+    {"Movement Detection","Monitoramento de movimentação"}
+})
+
+AddOptions(Pages[6],"LIMITES",{
+    {"Velocidade máxima","Limite configurável"},
+    {"Limite de veículo","Limite separado para veículos"},
+    {"Tolerância","Margem para situações legítimas"},
+    {"Intervalo de análise","Frequência de verificação"}
+})
+AddOptions(Pages[6],"ALERTAS",{
+    {"Alertas na tela","Avisos temporários"},
+    {"Histórico de alertas","Registro de ocorrências"},
+    {"Contagem de ocorrências","Quantidade por jogador"},
+    {"Limpar histórico","Limpar registros locais"}
+})
+
+--==================================================
+-- PAGINA 7 - CONFIGURACOES
+--==================================================
+
+AddOptions(Pages[7],"COMANDOS",{
+    {"Prefixo /","Prefixo de comandos"},
+    {"Prefixo ;","Prefixo alternativo"},
+    {"Prefixo :","Prefixo alternativo"},
+    {"Prefixo !","Prefixo alternativo"}
+})
+
+AddOptions(Pages[7],"TELEPORTE",{
+    {"Mark Teleport","Selecionar objeto do mapa"},
+    {"Confirmar destino","Salvar destino selecionado"},
+    {"Teletransportar","Usar destino salvo"},
+    {"Excluir destino","Remover destino salvo"}
+})
+
+AddOptions(Pages[7],"APARÊNCIA",{
+    {"Tamanho do menu","Ajustar largura do painel"},
+    {"Cor do fundo","Personalizar fundo"},
+    {"Cor do texto","Personalizar textos"},
+    {"Cor de destaque","Personalizar detalhes"}
+})
+
+--==================================================
+-- PAGINA 8 - AJUSTES
+--==================================================
+
+AddOptions(Pages[8],"INTERFACE",{
+    {"Hide Menu","Ocultar menu"},
+    {"Mostrar Menu","Exibir menu novamente"},
+    {"Botão flutuante","Mostrar ou ocultar botão"},
+    {"Movimentação","Ativar ou desativar arraste"}
+})
+
+AddOptions(Pages[8],"ATALHOS",{
+    {"/menu admin","Atalho para abrir o menu"},
+    {"/menu kill","Atalho planejado para descarregar a interface"}
+})
+
+AddOptions(Pages[8],"INFORMAÇÕES",{
+    {"ITACHI HUB","Painel administrativo"},
+    {"Versão 1.4","Versão atual da interface"},
+    {"Desenvolvimento","Funcionalidades em construção"}
+})
+--==================================================
+-- SELECAO DE PAGINAS
+--==================================================
+
+local CurrentPage = 1
+
+local function SelectPage(Index)
+
+    if not Pages[Index] then
+        return
+    end
+
+    CurrentPage = Index
+
+    for I,Page in ipairs(Pages) do
+
+        local Selected = I == Index
+
+        Page.Visible = Selected
+
+        local Button = PageButtons[I]
+Tween(Button,{
+            BackgroundColor3 =
+                Selected and C.Selected or C.Sidebar,
+
+            TextColor3 =
+                Selected and C.Text or C.Secondary
+        },0.15)
+    end
+
+    PageTitle.Text = CONFIG.Pages[Index]
+end
+
+for Index,Button in ipairs(PageButtons) do
+
+    Button.Activated:Connect(function()
+        SelectPage(Index)
+    end)
+end
+
+--==================================================
+-- MOVIMENTACAO DO MENU
+--==================================================
+
+MakeDraggable(Main,Header)
+
+--==================================================
+-- MOVIMENTACAO DO BOTAO
+--==================================================
+local ButtonDragging = false
+local ButtonMoved = false
+local ButtonStart
+local ButtonPosition
+local ButtonDragInput
+
+OpenButton.InputBegan:Connect(function(Input)
+
+    if Input.UserInputType == Enum.UserInputType.MouseButton1
+    or Input.UserInputType == Enum.UserInputType.Touch then
+
+        ButtonDragging = true
+        ButtonMoved = false
+        ButtonStart = Input.Position
+        ButtonPosition = OpenButton.Position
+    end
+end)
+
+OpenButton.InputChanged:Connect(function(Input)
+
+    if Input.UserInputType == Enum.UserInputType.MouseMovement
+    or Input.UserInputType == Enum.UserInputType.Touch then
+        ButtonDragInput = Input
+    end
+end)
+UserInputService.InputChanged:Connect(function(Input)
+
+    if ButtonDragging and (
+        Input.UserInputType == Enum.UserInputType.MouseMovement
+        or Input == ButtonDragInput
+    ) then
+
+        local Delta = Input.Position - ButtonStart
+
+        if Delta.Magnitude > 4 then
+            ButtonMoved = true
+        end
+
+        OpenButton.Position = UDim2.new(
+            ButtonPosition.X.Scale,
+            ButtonPosition.X.Offset + Delta.X,
+            ButtonPosition.Y.Scale,
+            ButtonPosition.Y.Offset + Delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(Input)
+
+    if ButtonDragging and (
+        Input.UserInputType == Enum.UserInputType.MouseButton1
+        or Input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        ButtonDragging = false
+    end
+end)
+--==================================================
+-- ABRIR MENU
+--==================================================
+
+OpenButton.Activated:Connect(function()
+
+    if ButtonMoved then
+        ButtonMoved = false
+        return
+    end
+
+    Main.Visible = true
+    OpenButton.Visible = false
+
+    SelectPage(CurrentPage)
+end)
+
+--==================================================
+-- FECHAR MENU
+--==================================================
+
+CloseButton.Activated:Connect(function()
+
+    Main.Visible = false
+    OpenButton.Visible = true
+end)
+
+--==================================================
+-- INICIALIZACAO
+--==================================================
+
+SelectPage(1)
+print("================================")
+print("ITACHI HUB - ADMINISTRADOR")
+print("VERSION " .. CONFIG.Version)
+print("8 PAGINAS CARREGADAS")
+print("FPS/PING ATIVO")
+print("ESTRUTURA VISUAL CARREGADA")
+print("================================")
